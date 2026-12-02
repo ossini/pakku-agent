@@ -1,6 +1,7 @@
 // Package ultrasonic reads distances with an HC-SR04 module wired to the
-// Raspberry Pi header. TRIG is driven high for 10 µs; the module then pulls
-// ECHO high for as long as the sound takes to travel to the surface and back.
+// Raspberry Pi header. TRIG is driven high for a short pulse; the module then
+// pulls ECHO high for as long as the sound takes to travel to the surface and
+// back.
 package ultrasonic
 
 import (
@@ -21,11 +22,11 @@ const (
 	speedOfSound = 34300.0
 
 	// pingTimeout bounds how long we wait for the echo pulse. It is well
-	// above the ~23 ms an HC-SR04 needs for its maximum range.
-	pingTimeout = 60 * time.Millisecond
+	// above the ~38 ms an HC-SR04 reports when nothing is in range.
+	pingTimeout = 100 * time.Millisecond
 
 	// triggerPulse is the minimum high time the module expects on TRIG.
-	triggerPulse = 10 * time.Microsecond
+	triggerPulse = 15 * time.Microsecond
 )
 
 // Measurement is a single distance reading.
@@ -61,6 +62,7 @@ func New(chip string) (*Sensor, error) {
 	s.trig = trig
 
 	echo, err := gpiocdev.RequestLine(chip, echoOffset,
+		gpiocdev.WithPullDown,
 		gpiocdev.WithBothEdges,
 		gpiocdev.WithEventHandler(func(evt gpiocdev.LineEvent) {
 			select {
@@ -105,26 +107,11 @@ func (s *Sensor) Measure() (Measurement, error) {
 		return Measurement{}, fmt.Errorf("ultrasonic: trigger pulse: %w", err)
 	}
 
-	timeout := time.NewTimer(pingTimeout)
-	defer timeout.Stop()
-
-	var start time.Duration
-	started := false
-	for {
-		select {
-		case evt := <-s.events:
-			switch {
-			case !started && evt.Type == gpiocdev.LineEventRisingEdge:
-				start = evt.Timestamp
-				started = true
-			case started && evt.Type == gpiocdev.LineEventFallingEdge:
-				width := evt.Timestamp - start
-				return Measurement{DistanceCM: distance(width), At: time.Now()}, nil
-			}
-		case <-timeout.C:
-			return Measurement{}, errors.New("ultrasonic: no echo received")
-		}
+	width, err := waitEcho(s.events, pingTimeout)
+	if err != nil {
+		return Measurement{}, err
 	}
+	return Measurement{DistanceCM: distance(width), At: time.Now()}, nil
 }
 
 // Close releases the GPIO lines.
@@ -136,6 +123,32 @@ func (s *Sensor) Close() error {
 	}
 	s.closed = true
 	return errors.Join(s.trig.Close(), s.echo.Close())
+}
+
+// waitEcho returns the width of the next ECHO high pulse. The rising edge marks
+// the start, the following falling edge the end.
+func waitEcho(events <-chan gpiocdev.LineEvent, timeout time.Duration) (time.Duration, error) {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
+	var start time.Duration
+	started := false
+	edges := 0
+	for {
+		select {
+		case evt := <-events:
+			edges++
+			switch {
+			case !started && evt.Type == gpiocdev.LineEventRisingEdge:
+				start = evt.Timestamp
+				started = true
+			case started && evt.Type == gpiocdev.LineEventFallingEdge:
+				return evt.Timestamp - start, nil
+			}
+		case <-timer.C:
+			return 0, fmt.Errorf("ultrasonic: no echo received (edges seen: %d)", edges)
+		}
+	}
 }
 
 // distance converts an echo pulse width to centimetres. The sound travels to
