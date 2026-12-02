@@ -14,6 +14,7 @@ go run .
 | `MODEL`           | OpenRouter model with tool support                             |
 | `MAX_STEPS`       | Model requests per message, defaults to `20`                   |
 | `RELAY_GPIO_CHIP` | GPIO chip with the Pi header pins; defaults to `gpiochip0` |
+| `MOISTURE_DEVICE` | BLE name of the soil moisture sensor; defaults to `ESP32-Bodenfeuchte` |
 
 ## Adding a tool
 
@@ -70,3 +71,14 @@ three relays off and switches them off again on normal exit (`exit` or Ctrl+D).
 The relay driver is Linux-only and requires the GPIO character device API
 (kernel 5.10+); non-Linux builds are not supported. Check
 the board's `Relay_JMP` jumper, wiring and connected load before enabling it.
+
+## Soil moisture sensor
+
+The `get_moisture` tool returns the latest reading from an ESP32 that serves
+JSON (`{"raw":…,"pct":…}`) over BLE on the Nordic UART service
+(`6e400002-…`). At startup the agent keeps a background connection to the
+device named by `MOISTURE_DEVICE`, subscribes to its notifications and caches
+the newest value, so tool calls answer immediately. If the sensor is not in
+range, the connection is retried and the tool reports the last error. On Linux
+this needs a working BlueZ adapter (`bluetooth.service`) that the process may
+use.

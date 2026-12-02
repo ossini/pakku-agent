@@ -9,6 +9,7 @@ import (
 	"pakku-agent/internal/agent"
 	"pakku-agent/internal/chat"
 	"pakku-agent/internal/config"
+	"pakku-agent/internal/moisture"
 	"pakku-agent/internal/openrouter"
 	"pakku-agent/internal/relay"
 	"pakku-agent/internal/tools"
@@ -36,6 +37,14 @@ func run() (err error) {
 		defer func() { err = errors.Join(err, controller.Close()) }()
 		toolManager.ConfigureRelay(controller)
 	}
+
+	moistureReader, err := moisture.New(cfg.MoistureDevice)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, moistureReader.Close()) }()
+	toolManager.ConfigureMoisture(moistureReader)
+
 	pakku := agent.New(client, toolManager, cfg.MaxSteps, chat.Terminal{})
 
 	assets.PrintBanner()

@@ -9,17 +9,19 @@ import (
 )
 
 const (
-	apiURL           = "https://openrouter.ai/api/v1/responses"
-	defaultMaxSteps  = 20
-	defaultRelayChip = "gpiochip0"
+	apiURL                = "https://openrouter.ai/api/v1/responses"
+	defaultMaxSteps       = 20
+	defaultRelayChip      = "gpiochip0"
+	defaultMoistureDevice = "ESP32-Bodenfeuchte"
 )
 
 type Config struct {
-	APIURL    string
-	APIKey    string
-	Model     string
-	MaxSteps  int
-	RelayChip string
+	APIURL         string
+	APIKey         string
+	Model          string
+	MaxSteps       int
+	RelayChip      string
+	MoistureDevice string
 }
 
 func Load() (Config, error) {
@@ -39,12 +41,17 @@ func Load() (Config, error) {
 	if relayChip == "" {
 		relayChip = defaultRelayChip
 	}
+	moistureDevice := os.Getenv("MOISTURE_DEVICE")
+	if moistureDevice == "" {
+		moistureDevice = defaultMoistureDevice
+	}
 
 	return Config{
-		APIURL:    apiURL,
-		APIKey:    apiKey,
-		Model:     model,
-		MaxSteps:  maxSteps,
-		RelayChip: relayChip,
+		APIURL:         apiURL,
+		APIKey:         apiKey,
+		Model:          model,
+		MaxSteps:       maxSteps,
+		RelayChip:      relayChip,
+		MoistureDevice: moistureDevice,
 	}, nil
 }
