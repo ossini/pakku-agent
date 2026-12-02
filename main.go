@@ -12,6 +12,7 @@ import (
 	"pakku-agent/internal/openrouter"
 	"pakku-agent/internal/relay"
 	"pakku-agent/internal/tools"
+	"pakku-agent/internal/ultrasonic"
 )
 
 func main() {
@@ -35,6 +36,14 @@ func run() (err error) {
 		}
 		defer func() { err = errors.Join(err, controller.Close()) }()
 		toolManager.ConfigureRelay(controller)
+	}
+	if cfg.UltrasonicChip != "" {
+		sensor, openErr := ultrasonic.New(cfg.UltrasonicChip)
+		if openErr != nil {
+			return openErr
+		}
+		defer func() { err = errors.Join(err, sensor.Close()) }()
+		toolManager.ConfigureWaterLevel(sensor)
 	}
 	pakku := agent.New(client, toolManager, cfg.MaxSteps, chat.Terminal{})
 

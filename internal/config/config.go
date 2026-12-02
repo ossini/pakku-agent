@@ -9,17 +9,19 @@ import (
 )
 
 const (
-	apiURL           = "https://openrouter.ai/api/v1/responses"
-	defaultMaxSteps  = 20
-	defaultRelayChip = "gpiochip0"
+	apiURL                = "https://openrouter.ai/api/v1/responses"
+	defaultMaxSteps       = 20
+	defaultRelayChip      = "gpiochip0"
+	defaultUltrasonicChip = "gpiochip0"
 )
 
 type Config struct {
-	APIURL    string
-	APIKey    string
-	Model     string
-	MaxSteps  int
-	RelayChip string
+	APIURL         string
+	APIKey         string
+	Model          string
+	MaxSteps       int
+	RelayChip      string
+	UltrasonicChip string
 }
 
 func Load() (Config, error) {
@@ -39,12 +41,17 @@ func Load() (Config, error) {
 	if relayChip == "" {
 		relayChip = defaultRelayChip
 	}
+	ultrasonicChip := os.Getenv("ULTRASONIC_GPIO_CHIP")
+	if ultrasonicChip == "" {
+		ultrasonicChip = defaultUltrasonicChip
+	}
 
 	return Config{
-		APIURL:    apiURL,
-		APIKey:    apiKey,
-		Model:     model,
-		MaxSteps:  maxSteps,
-		RelayChip: relayChip,
+		APIURL:         apiURL,
+		APIKey:         apiKey,
+		Model:          model,
+		MaxSteps:       maxSteps,
+		RelayChip:      relayChip,
+		UltrasonicChip: ultrasonicChip,
 	}, nil
 }

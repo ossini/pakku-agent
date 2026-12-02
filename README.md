@@ -14,6 +14,7 @@ go run .
 | `MODEL`           | OpenRouter model with tool support                             |
 | `MAX_STEPS`       | Model requests per message, defaults to `20`                   |
 | `RELAY_GPIO_CHIP` | GPIO chip with the Pi header pins; defaults to `gpiochip0` |
+| `ULTRASONIC_GPIO_CHIP` | GPIO chip with the Pi header pins; defaults to `gpiochip0` |
 
 ## Adding a tool
 
@@ -70,3 +71,16 @@ three relays off and switches them off again on normal exit (`exit` or Ctrl+D).
 The relay driver is Linux-only and requires the GPIO character device API
 (kernel 5.10+); non-Linux builds are not supported. Check
 the board's `Relay_JMP` jumper, wiring and connected load before enabling it.
+
+## Water level sensor
+
+The `get_water_level` tool measures the water level in a tank with an HC-SR04
+ultrasonic module wired to BCM GPIO 23 (TRIG) and BCM GPIO 24 (ECHO). It sends
+a short pulse on TRIG and times the echo on ECHO, so it reports how far the
+water surface is below the sensor in centimetres. The module is powered from
+5 V, so level-shift ECHO back to 3.3 V (for example with a voltage divider)
+before connecting it to the Pi. The GPIO chip defaults to `gpiochip0`; override
+`ULTRASONIC_GPIO_CHIP` in `.env` if the pins live on another chip. The sensor is
+requested at startup and read on demand, so a missing or miswired module makes
+the tool return `no echo received`. Like the relay driver it uses the Linux GPIO
+character device API (kernel 5.10+) and is Linux-only.
