@@ -83,4 +83,6 @@ before connecting it to the Pi. The GPIO chip defaults to `gpiochip0`; override
 `ULTRASONIC_GPIO_CHIP` in `.env` if the pins live on another chip. The sensor is
 requested at startup and read on demand, so a missing or miswired module makes
 the tool return `no echo received`. Like the relay driver it uses the Linux GPIO
-character device API (kernel 5.10+) and is Linux-only.
+character device API (kernel 5.10+) and is Linux-only. For a quick wiring
+check, run `go run ./cmd/ultrasonic-probe`, which prints a few readings; stop
+any other process that owns the pins first (the running agent holds them).
