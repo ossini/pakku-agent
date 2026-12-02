@@ -29,6 +29,12 @@ const (
 	triggerPulse = 15 * time.Microsecond
 )
 
+// line is the part of *gpiocdev.Line the sensor uses.
+type line interface {
+	SetValue(value int) error
+	Close() error
+}
+
 // Measurement is a single distance reading.
 type Measurement struct {
 	DistanceCM float64
@@ -37,9 +43,9 @@ type Measurement struct {
 
 // Sensor measures the distance to the nearest surface with an HC-SR04.
 type Sensor struct {
-	trig   *gpiocdev.Line
-	echo   *gpiocdev.Line
-	events chan gpiocdev.LineEvent
+	trig   line
+	echo   line
+	events <-chan gpiocdev.LineEvent
 
 	mu     sync.Mutex
 	closed bool
@@ -51,7 +57,8 @@ func New(chip string) (*Sensor, error) {
 		return nil, errors.New("ultrasonic: GPIO chip is required")
 	}
 
-	s := &Sensor{events: make(chan gpiocdev.LineEvent, 4)}
+	events := make(chan gpiocdev.LineEvent, 4)
+	s := &Sensor{events: events}
 
 	trig, err := gpiocdev.RequestLine(chip, trigOffset,
 		gpiocdev.AsOutput(0),
@@ -66,7 +73,7 @@ func New(chip string) (*Sensor, error) {
 		gpiocdev.WithBothEdges,
 		gpiocdev.WithEventHandler(func(evt gpiocdev.LineEvent) {
 			select {
-			case s.events <- evt:
+			case events <- evt:
 			default:
 			}
 		}),
